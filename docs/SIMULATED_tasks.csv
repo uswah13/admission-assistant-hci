@@ -1,0 +1,7 @@
+participant,age,language,variation,first_version,chat_time_s,chat_errors,form_time_s,form_errors,T1,T2,T3,T4,T5
+P1,18-22,Both,1A,Chat,148,2,171,3,1,1,1,1,1
+P2,23-30,English,2A,Form,126,1,119,1,1,1,1,1,1
+P3,18-22,Both,1C,Chat,162,3,205,4,1,1,0,1,1
+P4,23-30,Urdu-first,1B,Form,177,2,188,3,1,1,1,0,1
+P5,18-22,English,1A,Chat,119,0,142,2,1,1,1,1,1
+P6,23-30,Both,2B,Form,154,1,160,2,1,1,1,1,1
