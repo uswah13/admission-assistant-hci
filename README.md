@@ -1,5 +1,4 @@
 # admission-assistant-hci
-# Admission Assistant
 
 **A conversational form filler that replaces long web forms.**
 
