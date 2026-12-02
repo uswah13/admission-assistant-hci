@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Admission Assistant – Conversational Form Filler</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Noto+Naskh+Arabic:wght@400;600&display=swap">
+<style>
+:root{--bg:#e9eff2;--panel:#fff;--ink:#12303b;--mute:#52707c;--line:#c9d6dc;--acc:#0f766e;--acc-ink:#fff;--bot:#dcebee;--me:#0f766e;--me-ink:#fff;--err:#b42318;--ok:#067647;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a1f;--panel:#14262d;--ink:#e6f0f3;--mute:#9db8c1;--line:#2b434c;--acc:#2dd4bf;--acc-ink:#06201c;--bot:#1d343c;--me:#2dd4bf;--me-ink:#06201c;--err:#ff8a7a;--ok:#5fd3a0}}
+*,*::before,*::after{box-sizing:inherit}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:17px/1.5 "Atkinson Hyperlegible",system-ui,sans-serif;display:flex;justify-content:center}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body[dir=rtl]{font-family:"Noto Naskh Arabic","Atkinson Hyperlegible",serif;line-height:1.9}
+.app{width:100%;max-width:640px;height:100%;display:flex;flex-direction:column;background:var(--panel);border-inline:1px solid var(--line)}
+header{padding:12px 16px;border-bottom:1px solid var(--line);display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+header h1{font-size:1.05rem;margin:0;flex:1;min-width:150px}
+button{font:inherit;color:inherit;cursor:pointer}
+.btn{border:1.5px solid var(--line);background:transparent;border-radius:10px;padding:8px 12px;min-height:44px}
+.btn:hover{border-color:var(--acc)}
+.btn.pri{background:var(--acc);color:var(--acc-ink);border-color:var(--acc);font-weight:700}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.prog{height:6px;background:var(--line)}
+.prog>div{height:100%;background:var(--acc);transition:width .3s}
+.plabel{font-size:.85rem;color:var(--mute);padding:6px 16px 0}
+#log{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:14px;white-space:pre-wrap;overflow-wrap:anywhere}
+.bot{background:var(--bot);align-self:flex-start;border-end-start-radius:4px}
+.me{background:var(--me);color:var(--me-ink);align-self:flex-end;border-end-end-radius:4px}
+.err{border:2px solid var(--err);background:transparent;color:var(--err);font-weight:700}
+.hint{display:block;font-size:.88rem;color:var(--mute);margin-top:2px;font-weight:400}
+.chips{display:flex;gap:8px;flex-wrap:wrap;padding:0 16px 8px}
+.chip{border:1.5px solid var(--acc);background:transparent;border-radius:999px;padding:8px 16px;min-height:44px;color:var(--ink)}
+.chip:hover{background:var(--acc);color:var(--acc-ink)}
+.bar{display:flex;gap:8px;padding:10px 16px 14px;border-top:1px solid var(--line)}
+.bar input{flex:1;min-width:0;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
+.bar input:focus{border-color:var(--acc)}
+.mic.on{background:var(--err);color:#fff;border-color:var(--err)}
+.sum{background:var(--bg);border-radius:12px;padding:6px 14px;align-self:stretch}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--line)}
+.row:last-child{border:0}
+.row small{display:block;color:var(--mute)}
+.row b{overflow-wrap:anywhere}
+#formview{flex:1;overflow-y:auto;padding:16px}
+.fld{margin-bottom:14px}
+.fld label{display:block;font-weight:700;margin-bottom:4px}
+.fld input,.fld select{width:100%;font:inherit;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;min-height:48px}
+.fld .e{color:var(--err);font-size:.9rem;min-height:1.2em}
+.fld input[aria-invalid=true],.fld select[aria-invalid=true]{border-color:var(--err)}
+.hidden{display:none!important}
+@media (prefers-reduced-motion:reduce){.prog>div{transition:none}}
+:root{--bg:#f7faf9;--acc:#005c52;--me:#005c52;--bot:#fff;--line:#bcc9c6;--soft:#c8e8e2;--soft-ink:#005c52}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1a1f;--soft:#1d343c;--soft-ink:#2dd4bf;--line:#2b434c}}
+.app{position:relative;background:var(--bg)}
+header{gap:12px;flex-wrap:nowrap}
+.logo{width:44px;height:44px;flex:none;border-radius:50%;background:var(--soft);display:grid;place-items:center;font-size:1.3rem}
+.ht{flex:1;min-width:0}.ht h1{font-size:1.1rem;line-height:1.2;min-width:0}#subtitle{font-size:.85rem;color:var(--mute)}
+#langBtn{border-radius:999px;white-space:nowrap}
+.plabel{display:flex;justify-content:space-between;padding:8px 16px 6px;font-size:.95rem}.plabel b{color:var(--acc)}.plabel span{color:var(--mute)}
+.msg{border-radius:20px}.bot{background:var(--bot);border:1.5px solid var(--line)}
+#log>.msg.bot:last-child{border:2px solid var(--acc);font-weight:700}
+.msg.err{border:2px solid var(--err);border-radius:999px;background:transparent;font-weight:700}
+.chip{background:var(--bot);font-weight:700;color:var(--acc)}
+.bar .btn,.bar input{border-radius:999px}
+.mic,#send{width:48px;padding:0;font-size:0}
+.mic{background:var(--soft);border-color:var(--soft);color:var(--soft-ink)}
+.mic::before{content:"🎤";font-size:1.15rem}
+#send{border-radius:50%}#send::before{content:"➤";font-size:1.1rem}
+.mic.on{background:var(--err);border-color:var(--err)}
+#backBtn::before{content:"← "}body[dir=rtl] #backBtn::before{content:"→ "}
+.sum{background:transparent;padding:0;display:flex;flex-direction:column;gap:10px}
+.sum .row{background:var(--panel);border:1.5px solid var(--line);border-radius:16px;padding:12px 14px}
+.sum .row .btn{background:var(--soft);border-color:var(--soft);color:var(--soft-ink);border-radius:999px;font-weight:700}
+#submitBtn{width:100%;border-radius:999px;min-height:52px}
+.link{background:none;border:0;color:var(--acc);text-decoration:underline;padding:8px;min-height:44px;align-self:center}
+.ov{position:absolute;inset:0;z-index:5;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;padding:24px;text-align:center}
+.ov h2{margin:0;font-size:1.5rem}.ov p{margin:0;max-width:30ch;font-weight:700}
+.seg{display:flex;border:1.5px solid var(--line);border-radius:999px;padding:4px;width:100%;max-width:320px;background:var(--panel)}
+.seg button{flex:1;border:0;background:transparent;border-radius:999px;min-height:44px;font-weight:700;color:var(--acc)}
+.seg button.on{background:var(--acc);color:var(--acc-ink)}
+.big{width:100%;max-width:340px;min-height:52px;border-radius:999px}
+.tick{width:72px;height:72px;border-radius:50%;background:#d8f3e3;color:#067647;display:grid;place-items:center;font-size:2rem}
+.refcard{border:1.5px solid var(--line);background:var(--panel);border-radius:16px;padding:12px 28px}
+.refcard code{display:block;font-size:1.2rem;color:var(--acc);font-weight:700}
+</style>
+</head>
+<body dir="ltr">
+<div class="app">
+  <header>
+    <span class="logo" aria-hidden="true">🎓</span><div class="ht"><h1 id="title"></h1><div id="subtitle"></div></div>
+    <button class="btn" id="langBtn"></button>
+    
+  </header>
+  <div class="ov" id="welcome"><div style="display:flex;gap:10px;align-items:center"><span class="logo" aria-hidden="true">🎓</span><h2 id="wTitle"></h2></div><p id="wText"></p><div class="seg"><button id="segEn">English</button><button id="segUr">اردو</button></div><button class="btn pri big" id="wStart"></button></div>
+  <div class="ov hidden" id="success"><div class="tick" aria-hidden="true">✓</div><h2 id="sTitle"></h2><div class="refcard"><small id="sLbl"></small><code id="sRef"></code></div><button class="btn pri big" id="sDone"></button></div>
+  <div class="plabel" id="plabel"></div>
+  <div class="prog" role="progressbar" aria-valuemin="0" aria-valuemax="100" id="prog"><div id="pbar" style="width:0"></div></div>
+  <div id="chatview" style="display:flex;flex-direction:column;flex:1;min-height:0">
+    <div id="log" role="log" aria-live="polite"></div>
+    <div class="chips" id="chips"></div>
+    <div class="bar">
+      <button class="btn" id="backBtn"></button>
+      <input id="inp" autocomplete="off">
+      <button class="btn mic" id="mic" aria-pressed="false"></button>
+      <button class="btn pri" id="send"></button>
+    </div>
+  </div>
+  <div id="formview" class="hidden"></div>
+  <button class="link" id="modeBtn"></button>
+</div>
+<script>
+"use strict";
+var PROGRAMS=["BSSE","BSCS","BBA","BSEE"];
+function nd(s){return String(s).replace(/[۰-۹]/g,function(c){return c.charCodeAt(0)-1776}).replace(/[٠-٩]/g,function(c){return c.charCodeAt(0)-1632})}
+function E(en,ur){return {en:en,ur:ur}}
+var F=[
+{k:"name",label:E("Full name","پورا نام"),q:E("What is your full name?","آپ کا پورا نام کیا ہے؟"),h:E("As it appears on your matric certificate.","جیسا میٹرک سرٹیفکیٹ پر لکھا ہے۔"),
+ v:function(s){s=s.trim();return s.length>=3&&!/\d/.test(s)?{ok:s}:{err:E("Please enter your name using letters only, at least 3 characters.","براہ کرم اپنا نام صرف حروف میں لکھیں، کم از کم 3 حروف۔")}}},
+{k:"father",label:E("Father’s / guardian’s name","والد / سرپرست کا نام"),q:E("What is your father’s or guardian’s name?","آپ کے والد یا سرپرست کا نام کیا ہے؟"),h:E("Used for admission records.","داخلے کے ریکارڈ کے لیے۔"),
+ v:function(s){s=s.trim();return s.length>=3&&!/\d/.test(s)?{ok:s}:{err:E("Please enter a name using letters only.","براہ کرم نام صرف حروف میں لکھیں۔")}}},
+{k:"cnic",label:E("CNIC / B-Form","شناختی کارڈ / ب فارم"),q:E("What is your CNIC or B-Form number?","آپ کا شناختی کارڈ یا ب فارم نمبر کیا ہے؟"),h:E("13 digits. Dashes are optional.","13 ہندسے۔ ڈیش لکھنا ضروری نہیں۔"),
+ v:function(s){var d=nd(s).replace(/\D/g,"");return d.length===13?{ok:d.slice(0,5)+"-"+d.slice(5,12)+"-"+d.slice(12)}:{err:E("That has "+d.length+" digits. A CNIC has 13.","اس میں "+d.length+" ہندسے ہیں۔ شناختی نمبر 13 ہندسوں کا ہوتا ہے۔")}}},
+{k:"dob",label:E("Date of birth","تاریخ پیدائش"),q:E("What is your date of birth?","آپ کی تاریخ پیدائش کیا ہے؟"),h:E("Write day/month/year, for example 14/03/2006.","دن/مہینہ/سال لکھیں، مثلاً 14/03/2006۔"),
+ v:function(s){s=nd(s).trim();var m=s.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/),y,mo,d;
+  if(m){d=+m[1];mo=+m[2];y=+m[3]}else if((m=s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))){y=+m[1];mo=+m[2];d=+m[3]}
+  else{return {err:E("I could not read that date. Try 14/03/2006.","میں یہ تاریخ نہیں پڑھ سکا۔ اس طرح لکھیں: 14/03/2006۔")}}
+  var dt=new Date(y,mo-1,d);if(dt.getMonth()!==mo-1||dt.getDate()!==d){return {err:E("That date does not exist. Please check the day and month.","یہ تاریخ موجود نہیں۔ دن اور مہینہ دوبارہ دیکھیں۔")}}
+  var age=(Date.now()-dt)/31557600000;if(age<15||age>35){return {err:E("Applicants must be between 15 and 35 years old.","درخواست دہندہ کی عمر 15 سے 35 سال کے درمیان ہونی چاہیے۔")}}
+  return {ok:("0"+d).slice(-2)+"/"+("0"+mo).slice(-2)+"/"+y}}},
+{k:"phone",label:E("Mobile number","موبائل نمبر"),q:E("What is your mobile number?","آپ کا موبائل نمبر کیا ہے؟"),h:E("Example: 0300 1234567","مثال: 0300 1234567"),
+ v:function(s){var d=nd(s).replace(/\D/g,"");if(d.indexOf("92")===0&&d.length===12)d="0"+d.slice(2);
+  return /^03\d{9}$/.test(d)?{ok:d.slice(0,4)+" "+d.slice(4)}:{err:E("A mobile number has 11 digits and starts with 03.","موبائل نمبر 11 ہندسوں کا ہوتا ہے اور 03 سے شروع ہوتا ہے۔")}}},
+{k:"email",label:E("Email","ای میل"),q:E("What is your email address?","آپ کا ای میل ایڈریس کیا ہے؟"),h:E("Admission updates will be sent here.","داخلے کی اطلاع اسی پر بھیجی جائے گی۔"),
+ v:function(s){s=s.trim().toLowerCase().replace(/\s*(at the rate|ایٹ)\s*/,"@").replace(/\s+dot\s+/g,".");return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(s)?{ok:s}:{err:E("That email looks incomplete. It should look like name@example.com.","یہ ای میل مکمل نہیں لگتی۔ یہ اس طرح ہونی چاہیے: name@example.com۔")}}},
+{k:"program",label:E("Program","پروگرام"),q:E("Which program are you applying to?","آپ کس پروگرام میں داخلہ لینا چاہتے ہیں؟"),h:E("Tap one below or type it.","نیچے سے ایک چنیں یا خود لکھیں۔"),choices:PROGRAMS,
+ v:function(s){var u=s.trim().toUpperCase();for(var i=0;i<PROGRAMS.length;i++){if(PROGRAMS[i]===u)return {ok:u}}return {err:E("Please choose one of: "+PROGRAMS.join(", ")+".","براہ کرم ان میں سے ایک چنیں: "+PROGRAMS.join("، ")+"۔")}}},
+{k:"marks",label:E("Matric percentage","میٹرک فیصد"),q:E("What percentage did you score in matric?","میٹرک میں آپ کے کتنے فیصد نمبر آئے؟"),h:E("A number from 40 to 100.","40 سے 100 کے درمیان کوئی عدد۔"),
+ v:function(s){var n=parseFloat(nd(s).replace(/[^\d.]/g,""));return n>=40&&n<=100?{ok:String(n)+"%"}:{err:E("Please enter a number between 40 and 100.","براہ کرم 40 اور 100 کے درمیان کوئی عدد لکھیں۔")}}}
+];
+var T={
+ title:E("Admission Assistant","داخلہ معاون"),lang:E("اردو","English"),
+ toForm:E("Use normal form","عام فارم استعمال کریں"),toChat:E("Back to chat","چیٹ پر واپس"),
+ back:E("Back","پیچھے"),send:E("Send","بھیجیں"),mic:E("Speak","بولیں"),listening:E("Listening… tap to stop","سن رہا ہوں… روکنے کے لیے دبائیں"),
+ ph:E("Type your answer","اپنا جواب لکھیں"),
+ hello:E("Hello! I will ask you one question at a time. You can type or speak. Say or tap Back to change a previous answer.","السلام علیکم! میں آپ سے ایک وقت میں ایک سوال پوچھوں گا۔ آپ لکھ سکتے ہیں یا بول سکتے ہیں۔ پچھلا جواب بدلنے کے لیے پیچھے دبائیں۔"),
+ saved:E("Saved.","محفوظ ہو گیا۔"),review:E("All done. Please check your answers. Tap Edit to change any of them.","سب مکمل۔ اپنے جوابات دیکھ لیں۔ کوئی بدلنا ہو تو ترمیم دبائیں۔"),
+ edit:E("Edit","ترمیم"),submit:E("Submit application","درخواست جمع کریں"),
+ done:E("Your application has been submitted. Your reference number is ","آپ کی درخواست جمع ہو گئی ہے۔ آپ کا حوالہ نمبر ہے "),
+ nomic:E("Voice input is not supported in this browser. Please type instead.","اس براؤزر میں آواز سے لکھنا دستیاب نہیں۔ براہ کرم ٹائپ کریں۔"),
+ nothing:E("Nothing to go back to yet.","ابھی پیچھے جانے کے لیے کچھ نہیں۔"),
+ prog:E("Question {a} of {b}","سوال {a} از {b}"),fix:E("Please fix the highlighted fields.","براہ کرم نمایاں خانے درست کریں۔"),
+ choose:E("Choose…","چنیں…")
+};
+var S={started:false,success:false,dismissed:false,lang:"en",i:0,data:{},msgs:[],mode:"chat",editing:null,finished:false,ref:null};
+var $=function(id){return document.getElementById(id)};
+function L(o){return o[S.lang]}
+function esc(s){return String(s).replace(/[&<>"]/g,function(c){return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function num(n){return S.lang==="ur"?String(n).replace(/\d/g,function(d){return String.fromCharCode(1776+ +d)}):String(n)}
+function filled(){return F.filter(function(f){return S.data[f.k]}).length}
+
+function bot(text,cls,hint){S.msgs.push({w:"bot",t:text,c:cls||"",h:hint||""})}
+function ask(){var f=F[S.i];bot(L(f.q),"",L(f.h))}
+function render(){
+  document.documentElement.lang=S.lang;document.body.dir=S.lang==="ur"?"rtl":"ltr";
+  $("title").textContent=L(T.title);$("langBtn").textContent="🌐 "+L(T.lang);
+  $("modeBtn").textContent=S.mode==="chat"?L(T.toForm):L(T.toChat);
+  $("backBtn").textContent=L(T.back);$("send").textContent=L(T.send);
+  $("mic").textContent=listening?L(T.listening):L(T.mic);$("inp").placeholder=L(T.ph);$("inp").setAttribute("aria-label",L(T.ph));
+  var n=filled();$("pbar").style.width=(n/F.length*100)+"%";$("prog").setAttribute("aria-valuenow",Math.round(n/F.length*100));
+  renderExtra();
+  $("chatview").classList.toggle("hidden",S.mode!=="chat");$("formview").classList.toggle("hidden",S.mode!=="form");
+  if(S.mode==="chat")renderChat();else renderForm();
+}
+function renderChat(){
+  var h="";S.msgs.forEach(function(m){
+    if(m.w==="sum"){h+='<div class="sum">';F.forEach(function(f){h+='<div class="row"><div><small>'+esc(L(f.label))+'</small><b>'+esc(S.data[f.k]||"—")+'</b></div>'+(S.finished?'':'<button class="btn" data-edit="'+f.k+'">'+esc(L(T.edit))+'</button>')+'</div>'});h+='</div>';return}
+    h+='<div class="msg '+m.w+' '+m.c+'">'+esc(m.t)+(m.h?'<span class="hint">'+esc(m.h)+'</span>':'')+'</div>'});
+  var log=$("log");log.innerHTML=h;log.scrollTop=log.scrollHeight;
+  var ch="",f=F[S.i];
+  if(S.finished){}else if(S.i>=F.length){ch='<button class="btn pri" id="submitBtn">'+esc(L(T.submit))+'</button>'}
+  else if(f.choices){f.choices.forEach(function(c){ch+='<button class="chip" data-choice="'+c+'">'+c+'</button>'})}
+  $("chips").innerHTML=ch;
+  var off=S.finished||S.i>=F.length;$("inp").disabled=off;$("send").disabled=off;$("mic").disabled=off;
+  $("backBtn").disabled=S.finished;
+  if(S.finished)$("inp").value="";
+}
+function answer(raw){
+  raw=raw.trim();if(!raw||S.finished||S.i>=F.length)return;
+  if(/^(back|پیچھے)$/i.test(raw)){goBack();return}
+  var f=F[S.i],r=f.v(raw);S.msgs.push({w:"me",t:raw});
+  if(r.err){bot(L(r.err),"err");bot(L(f.q),"",L(f.h));render();return}
+  S.data[f.k]=r.ok;
+  if(S.editing){S.editing=null;S.i=F.length;bot(L(T.review));S.msgs.push({w:"sum"})}
+  else{S.i++;if(S.i>=F.length){bot(L(T.review));S.msgs.push({w:"sum"})}else{ask()}}
+  render();
+}
+function goBack(){
+  if(S.i===0&&!S.editing){bot(L(T.nothing));render();return}
+  if(S.editing){S.editing=null;S.i=F.length;bot(L(T.review));S.msgs.push({w:"sum"});render();return}
+  S.i--;delete S.data[F[S.i].k];ask();render();
+}
+function submit(){
+  S.ref="ADM-"+Math.floor(100000+Math.random()*900000);S.finished=true;
+  bot(L(T.done)+S.ref+".");S.success=true;render();
+}
+function renderForm(){
+  var h="";F.forEach(function(f){
+    h+='<div class="fld"><label for="f_'+f.k+'">'+esc(L(f.label))+'</label>';
+    if(f.choices){h+='<select id="f_'+f.k+'" data-k="'+f.k+'"><option value="">'+esc(L(T.choose))+'</option>'+f.choices.map(function(c){return '<option'+(S.data[f.k]===c?' selected':'')+'>'+c+'</option>'}).join("")+'</select>'}
+    else h+='<input id="f_'+f.k+'" data-k="'+f.k+'" value="'+esc(S.data[f.k]||"")+'" aria-describedby="e_'+f.k+'">';
+    h+='<div class="e" id="e_'+f.k+'" role="alert"></div></div>'});
+  h+='<button class="btn pri" id="formSubmit" '+(S.finished?'disabled':'')+'>'+esc(L(T.submit))+'</button>';
+  if(S.finished)h+='<p><b>'+esc(L(T.done)+S.ref+".")+'</b></p>';
+  $("formview").innerHTML=h;
+}
+function checkField(el){
+  var f=F.filter(function(x){return x.k===el.dataset.k})[0],e=$("e_"+f.k);
+  if(!el.value.trim()){delete S.data[f.k];e.textContent="";el.removeAttribute("aria-invalid");return true}
+  var r=f.v(el.value);
+  if(r.err){e.textContent=L(r.err);el.setAttribute("aria-invalid","true");return false}
+  S.data[f.k]=r.ok;el.value=r.ok;e.textContent="";el.removeAttribute("aria-invalid");return true;
+}
+/* events */
+$("send").onclick=function(){var v=$("inp").value;$("inp").value="";answer(v)};
+$("inp").onkeydown=function(e){if(e.key==="Enter"){e.preventDefault();$("send").click()}};
+$("backBtn").onclick=goBack;
+$("langBtn").onclick=function(){S.lang=S.lang==="en"?"ur":"en";if(S.mode==="chat"&&!S.finished){if(S.i<F.length&&S.msgs.length){ask()}}render()};
+$("modeBtn").onclick=function(){
+  if(S.mode==="chat"){S.mode="form"}
+  else{S.mode="chat";if(!S.finished){var next=F.findIndex(function(f){return !S.data[f.k]});S.editing=null;
+    if(next===-1){if(S.i<F.length){S.i=F.length;bot(L(T.review));S.msgs.push({w:"sum"})}}else{S.i=next;ask()}}}
+  render();
+};
+$("chips").onclick=function(e){var c=e.target.closest("[data-choice]");if(c)answer(c.dataset.choice);if(e.target.id==="submitBtn")submit()};
+$("log").onclick=function(e){var b=e.target.closest("[data-edit]");if(!b)return;var idx=F.findIndex(function(f){return f.k===b.dataset.edit});S.i=idx;S.editing=b.dataset.edit;delete S.data[b.dataset.edit];ask();render();$("inp").focus()};
+$("formview").addEventListener("focusout",function(e){if(e.target.dataset&&e.target.dataset.k){checkField(e.target);render2()}});
+$("formview").addEventListener("change",function(e){if(e.target.tagName==="SELECT"){checkField(e.target);render2()}});
+function render2(){var n=filled();$("pbar").style.width=(n/F.length*100)+"%";$("prog").setAttribute("aria-valuenow",Math.round(n/F.length*100))}
+$("formview").addEventListener("click",function(e){
+  if(e.target.id!=="formSubmit")return;var ok=true,first=null;
+  $("formview").querySelectorAll("[data-k]").forEach(function(el){var good=checkField(el);if(!el.value.trim()){good=false;$("e_"+el.dataset.k).textContent=L(T.fix);el.setAttribute("aria-invalid","true")}if(!good){ok=false;if(!first)first=el}});
+  if(!ok){first.focus();return}
+  submit();
+});
+/* voice */
+var listening=false,rec=null,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("mic").onclick=function(){
+  if(!SR){bot(L(T.nomic),"err");render();return}
+  if(listening&&rec){rec.stop();return}
+  rec=new SR();rec.lang=S.lang==="ur"?"ur-PK":"en-US";rec.interimResults=false;
+  rec.onresult=function(e){$("inp").value=e.results[0][0].transcript;$("inp").focus()};
+  rec.onend=function(){listening=false;$("mic").classList.remove("on");$("mic").setAttribute("aria-pressed","false");render()};
+  rec.onerror=function(){listening=false};
+  listening=true;$("mic").classList.add("on");$("mic").setAttribute("aria-pressed","true");try{rec.start()}catch(x){listening=false}render();
+};
+var W={intro:E("I will ask you one question at a time. You can type or speak.","میں آپ سے ایک وقت میں ایک سوال پوچھوں گا۔ آپ لکھ سکتے ہیں یا بول سکتے ہیں۔"),start:E("Start","شروع کریں"),sTitle:E("Your application has been submitted","آپ کی درخواست جمع ہو گئی ہے"),refLbl:E("Reference number","حوالہ نمبر"),done:E("Done","مکمل"),sub:E("Fall 2026 Undergraduate Form","فال 2026 انڈرگریجویٹ فارم")};
+function renderExtra(){
+ var p=Math.round(filled()/F.length*100);
+ $("plabel").innerHTML=S.finished?"":"<b>"+esc(L(T.prog).replace("{a}",num(Math.min(S.i+1,F.length))).replace("{b}",num(F.length)))+"</b><span>"+num(p)+"%</span>";
+ $("wTitle").textContent=L(T.title);$("wText").textContent=L(W.intro);$("wStart").textContent=L(W.start);
+ $("segEn").classList.toggle("on",S.lang==="en");$("segUr").classList.toggle("on",S.lang==="ur");
+ $("welcome").classList.toggle("hidden",S.started);
+ $("success").classList.toggle("hidden",!(S.success&&!S.dismissed));
+ $("sTitle").textContent=L(W.sTitle);$("sLbl").textContent=L(W.refLbl);$("sRef").textContent=S.ref||"";$("sDone").textContent=L(W.done);
+ $("subtitle").textContent=L(W.sub);
+ $("mic").setAttribute("aria-label",L(T.mic));$("send").setAttribute("aria-label",L(T.send));
+}
+function setLang(l){S.lang=l;if(!S.started){S.msgs=[];bot(L(T.hello));ask()}render()}
+$("segEn").onclick=function(){setLang("en")};$("segUr").onclick=function(){setLang("ur")};
+$("wStart").onclick=function(){S.started=true;render();$("inp").focus()};
+$("sDone").onclick=function(){S.dismissed=true;render()};
+/* start */
+bot(L(T.hello));ask();render();
+</script>
+</body>
+</html>
